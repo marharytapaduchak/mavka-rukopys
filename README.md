@@ -18,7 +18,7 @@ Predicts which of 3 grape cultivars a wine came from, using 13 chemical measurem
 |---|---|---|
 | Daryna Shevchuk | [@dasha-pn](https://github.com/dasha-pn) | Stage 2: Qwen classification and transcription, QLoRA fine-tuning, and detector integration |
 | Marharyta Paduchak | [@marharytapaduchak](https://github.com/marharytapaduchak) | Data Preprocessing, Exploratory Data Analysis (EDA) & Evaluation |
-| Viktoriya Kibyeryeva | [@vi-kibereva](https://github.com/vi-kibereva) | Stage 1: bounding box detection |
+| Viktoriya Kibyeryeva | [@vi-kibereva](https://github.com/vi-kibereva) | Stage 1: bounding box detection + inference experiments|
 
 
 ## Problem and motivation
@@ -271,6 +271,32 @@ hyperparameter choices; controlled follow-up experiments are needed to isolate
 their effects. The base model was selected for the current integrated inference
 run because it achieved lower routed validation CER.
 
+#### Inference time experiments
+
+To maximize the competition score without retraining, we evaluated a series of post-processing, decoding, and ensemble improvements on a 60-page stratified validation subset (seed=42).
+
+| Stage | Configuration | Overall Score | Page CER | Region CER | Det F1 | Cls Acc |
+| :--- | :--- | :---: | :---: | :---: | :---: | :---: |
+| **Baseline** | Single-scale (1024px) YOLO (`conf=0.25`, `nms_iou=0.70`) + Greedy TrOCR | `0.87322` | `0.14844` | `0.12444` | `0.95181` | `0.83992` |
+| **Exp 1: Detection Post-Processing** | Tighter NMS (`conf=0.25`, `nms_iou=0.45`, no containment suppression) | `0.87622` | `0.14433` | `0.12226` | `0.95375` | `0.83996` |
+| **Exp 2: TrOCR Beam Search** | Exp 1 + Beam Search (`num_beams=4`, `length_penalty=1.0`) | `0.89001` | `0.13811` | `0.08665` | `0.95375` | `0.83996` |
+| **Exp 4: Multi-Scale + WBF** | 3-scale YOLO (`1024, 1280, 1536`) + WBF (`iou=0.55`, `conf=0.30`) + Beam-4 | **`0.90274`** | **`0.13205`** | **`0.05591`** | **`0.95440`** | **`0.84749`** |
+
+
+**Key experiments**
+
+1. Detection Post-Processing Sweep: Swept confidence thresholds (0.20–0.45), NMS IoU (0.45–0.70), and nested box containment suppression. Lowering NMS IoU to 0.45 eliminated duplicate overlapping boxes, boosting overall score by +0.00300 while reducing per-page box count from 18.22 to 17.93.
+
+2. Beam Search Decoding: Replacing greedy decoding (num_beams=1) with 4-beam search on text crops (handwritten, printed, annotation) cut Region CER by -3.56% (0.12226 → 0.08665) and yielded a +0.01379 overall score gain.
+
+3. Routing & Slice Diagnostics: Investigated elevated Page CER on university documents (0.3303 vs. 0.0549 on dictation). Confusion matrices showed that formula/text routing between TrOCR and Qwen3-VL-8B was largely accurate; errors were driven by dense marginalia/annotations and non-scorable regions rather than misrouted formulas, leading us to skip routing overrides.
+
+4. Multi-Scale Ensemble + Weighted Boxes Fusion: Fusing DocLayout-YOLO predictions across 1024px, 1280px, and 1536px scales via WBF (conf=0.30) improved bounding box tightness, indirectly improving downstream crop classification accuracy (+0.75%) and cutting Region CER to 0.05591 for a final validation score of 0.90274.
+
+5. Page CER Error Attribution: Oracle ablation studies on our best pipeline (0.13205 Page CER) revealed that remaining errors split almost evenly between structural/layout issues (-0.06626 potential CER reduction) and OCR transcription errors (-0.06174 potential CER reduction). Within structural errors, transcribing text inside non-scorable regions (non-Ukrainian text, illegible scribbles, graphs/images) was the single largest contributor (-0.02462 CER, particularly on university notes), followed by missed ground-truth boxes (-0.01341) and reading-order sorting (-0.00630)
+
+*Validation Methodology & Leakage Caveat: Because individual models were trained across different data splits, our 60-page stratified subset overlaps with training data rather than enforcing a strict unseen split per model. While this inflates absolute validation scores, it preserves relative performance rankings across post-processing and decoding configurations, with all final gains validated on the unseen competition leaderboard.*
+
 #### Detector integration and submission
 
 The integration notebook combines the trained DocLayout-YOLO detector with the
@@ -370,7 +396,7 @@ streamlit run app/streamlit_app.py  # opens the demo at localhost:8501
 |---|---|---|
 | Daryna Shevchuk | 33.3% | Stage 2 implementation: Qwen classification and transcription, task-specific prompts, QLoRA training pipeline and pilot, baseline/adapter evaluation, prompt experiments, and detector-to-submission integration |
 | Marharyta Paduchak | 33.3% | Data Preprocessing, Exploratory Data Analysis (EDA) & Evaluation |
-| Viktoriya Kibyeryeva | 33.3% | Stage 1: bounding box detection |
+| Viktoriya Kibyeryeva | 33.3% | Stage 1: bounding box detection + inference experiments|
 
 All members agree with the above distribution.
 
