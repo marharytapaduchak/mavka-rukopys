@@ -1,115 +1,48 @@
+# Models and checkpoints
 
-# RUKOPYS — Models and Checkpoints
+The final MAVKA — RUKOPYS pipeline uses four fine-tuned models. Model weights are
+**not** stored in this repository (they are several GB); they are kept on the team's
+Google Drive and loaded by the submission notebooks.
 
-This directory documents the models used in the
-MAVKA — RUKOPYS document understanding pipeline.
+| Stage | Model | Base checkpoint | Fine-tuning | Validation result | Notebook |
+|---|---|---|---|---|---|
+| 1. Detection | DocLayout-YOLO (YOLOv10) | [`juliozhao/DocLayout-YOLO-DocStructBench`](https://huggingface.co/juliozhao/DocLayout-YOLO-DocStructBench) | full, 50 epochs, 1 class `region` | F1 0.889 (IoU ≥ 0.5) | [00](../notebooks/00_region_detection.ipynb) |
+| 2. Classification | Qwen3-VL-4B + LoRA | [`Qwen/Qwen3-VL-4B-Instruct`](https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct) | LoRA, 4-bit base, 224 px crops | accuracy 0.881, macro-F1 0.884 | [10](../notebooks/10_qwen_classification.ipynb) |
+| 3a. Text lines | TrOCR-large | [`Hukyl/trocr-large-uk-handwritten`](https://huggingface.co/Hukyl/trocr-large-uk-handwritten) | full, 4 epochs on 17,779 gold lines | CER 0.0905 (handwritten 0.0829) | [09](../notebooks/09_trocr.ipynb) |
+| 3b. Formulas, tables | Qwen3-VL-8B + QLoRA | [`Qwen/Qwen3-VL-8B-Instruct`](https://huggingface.co/Qwen/Qwen3-VL-8B-Instruct) | QLoRA r=64, 3 epochs on 2,518 regions | formula CER 0.226, table CER 0.955 | [11](../notebooks/11_formula_table_qwen3VL8B_qLoRA.ipynb) |
 
-The project combines document layout detection with
-region classification and transcription.
+Images and graphs are not transcribed: they keep their box and type with empty text.
 
-## Model Architecture
+## Checkpoints used by the final submission
 
-### Stage 1 — Document Region Detection
+| Model | Location in Google Drive | Notes |
+|---|---|---|
+| Detector | `best.pt` | SHA-256 `2c4f64810fe020deb7d19e13513d8c588cdbe73a7f762503125e35eb9a110b65`, checked by the notebook |
+| Classifier | `rukopys_qwen_classifier_t4_224_v1/checkpoints/step_000350` | LoRA adapter only; the base model downloads from Hugging Face |
+| TrOCR | `rukopys_trocr/trocr_large_gold/final` | full model + processor (~2.2 GB); best checkpoint, step 2500 |
+| Formula/table | `rukopys_ft_qwen3vl8b_v1/best_adapter` + `infer_formula_table.py` | QLoRA adapter and its inference module |
 
-**Model:** DocLayout-YOLO (YOLOv10-based)
+Ask the team for access; shared folders must be added to your Drive with
+*Add shortcut to My Drive*. No public download location is provided.
 
-**Purpose:**
-- Detect meaningful document regions.
-- Predict bounding boxes.
-- Extract regions for subsequent processing.
+## Inference settings (submission v2, Kaggle 0.87316)
 
-The detection experiments are available in:
+- **Detector:** image sizes 1024, 1280 and 1536; boxes fused with Weighted Boxes Fusion (IoU 0.55); kept at confidence ≥ 0.25.
+- **Classifier:** greedy, one label out of seven; batched only after checking it gives the same labels as one-by-one inference.
+- **TrOCR:** beam search with 4 beams, length penalty 1.0, max 192 tokens, fp16; repetition loops trimmed.
+- **Qwen3-VL-8B:** 4-bit on GPUs with less than 40 GB; crops expanded by 4%.
 
-[`notebooks/00_region_detection.ipynb`](../notebooks/00_region_detection.ipynb)
+## Licenses
 
-### Stage 2 — Region Classification and Transcription
+- DocLayout-YOLO: see its [repository](https://github.com/opendatalab/DocLayout-YOLO) (built on Ultralytics / YOLOv10).
+- Qwen3-VL: see the license on each model's Hugging Face page.
+- `Hukyl/trocr-large-uk-handwritten`: Apache-2.0.
+- The fine-tuned weights are trained on RUKOPYS and also inherit the dataset's terms (CC BY 4.0; some sources are provided under data-sharing agreements for academic research). See [`data/README.md`](../data/README.md).
 
-**Model:** Qwen3-VL-4B-Instruct
+## Earlier experiments
 
-**Purpose:**
-- Classify detected regions.
-- Transcribe handwritten and printed text.
-- Recognize annotations.
-- Represent mathematical formulas using LaTeX.
-- Extract tables in a structured text format.
-
-Images and graphs are classified without transcription.
-
-The Qwen experiments are available in:
-
-- [`02_qwen_baseline.ipynb`](../notebooks/02_qwen_baseline.ipynb)
-- [`03_train_qwen.ipynb`](../notebooks/03_train_qwen.ipynb)
-- [`04_evaluate_qwen.ipynb`](../notebooks/04_evaluate_qwen.ipynb)
-- [`05_experiments.ipynb`](../notebooks/05_experiments.ipynb)
-
-## Fine-Tuning
-
-The project uses QLoRA for parameter-efficient
-fine-tuning of Qwen3-VL.
-
-Fine-tuning aims to improve region classification
-and transcription accuracy on Ukrainian handwritten documents.
-
-Training configurations and evaluation results
-are documented in the corresponding notebooks.
-
-## Model Checkpoints
-
-Model weights and checkpoints are not stored directly
-in this GitHub repository.
-
-These artifacts may include:
-
-| Artifact | Purpose |
-|---|---|
-| YOLO checkpoint | Trained document region detector |
-| Qwen base model | Base vision-language model |
-| QLoRA adapter | Fine-tuned transcription and classification adapter |
-| Processor configuration | Model input preprocessing |
-
-Checkpoint locations depend on the experiment configuration.
-
-No public checkpoint download location is claimed
-unless explicitly documented.
-
-## Evaluation
-
-The project evaluates:
-
-- Detection F1 and IoU.
-- Region classification accuracy.
-- Character Error Rate (CER).
-- Page-level Character Error Rate (Page CER).
-- Overall Kaggle competition score.
-
-Baseline and fine-tuned models should be compared
-using consistent validation data and evaluation procedures.
-
-## Reproducibility
-
-Each experiment should record:
-
-- Model identifier and version.
-- Dataset revision and validation split.
-- Training configuration and random seed.
-- Checkpoint or adapter identifier.
-- Evaluation protocol and metrics.
-
-Large model artifacts should be stored separately
-from the Git repository.
-
-## Future Improvements
-
-Planned experiments include:
-
-1. Larger-scale QLoRA fine-tuning.
-2. Hyperparameter optimization.
-3. Silver-data experiments.
-4. Postprocessing and OCR error correction.
-5. Evaluation of alternative OCR models if necessary.
-
-## References
-
-- [Qwen3-VL-4B-Instruct](https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct)
-- [RUKOPYS Dataset](https://huggingface.co/datasets/UkrainianCatholicUniversity/rukopys)
-- [Handwritten to Data Competition](https://www.kaggle.com/competitions/handwritten-to-data)
+The first pipeline used base Qwen3-VL-4B for classification **and** transcription
+(notebooks [02](../notebooks/02_qwen_baseline.ipynb)–[06](../notebooks/06_detector_integration.ipynb), Kaggle 0.57763).
+A multitask QLoRA pilot on 64 regions improved classification but worsened
+transcription. A first TrOCR attempt with `kazars24/trocr-base-handwritten-ru` failed
+(byte-level English tokenizer; notebook [08](../notebooks/08_trocr_fail.ipynb)).
