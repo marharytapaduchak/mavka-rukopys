@@ -1,19 +1,34 @@
-# Runtime dependencies, pinned for reproducibility.
-# Regenerate with `pip freeze` inside a fresh venv if you deliberately upgrade something —
-# don't hand-bump a single version without re-testing `make reproduce`.
-numpy==2.5.2
-pandas==3.0.5
-scikit-learn==1.9.0
-matplotlib==3.11.1
-joblib==1.5.3
-PyYAML==6.0.3
-streamlit==1.61.1
-huggingface_hub==1.27.0
-transformers==5.18.0
-accelerate==1.15.0
-peft==0.21.2
-bitsandbytes==0.50.2
-datasets
-pillow
-safetensors
-nbformat
+
+# Runtime dependencies for the `rukopys` package (src/rukopys), its tests and the notebooks.
+#
+# Versions follow the environment in which the final notebooks were run (Google Colab, Python 3.13, T4):
+# transformers 4.57.x is required for Qwen3-VL; transformers 5.x is NOT compatible with our notebooks.
+# The Colab notebooks install their own pins in their first cell; this file is for local use.
+# Install with `make setup` (also installs requirements-dev.txt).
+
+# --- core ML stack ---
+torch>=2.6
+transformers==4.57.6          # Qwen3-VL support; tested version (5.x breaks the notebooks)
+huggingface_hub==0.36.2       # version compatible with transformers 4.57.x
+accelerate>=1.10,<2
+peft>=0.17,<1
+bitsandbytes>=0.46.1 ; platform_system != "Darwin"   # 4-bit Qwen loading; CUDA only
+safetensors>=0.4
+
+# --- detection ---
+doclayout-yolo                # imported by src/rukopys/inference.py
+opencv-python-headless
+ensemble-boxes                # Weighted Boxes Fusion (notebooks 13, 14)
+
+# --- data, metrics, utilities ---
+datasets>=3.0
+pillow>=10.0
+numpy>=1.26
+pandas>=2.2
+matplotlib>=3.8
+scikit-learn>=1.4             # classifier evaluation (notebook 10)
+tqdm>=4.66
+rapidfuzz>=3.0                # Levenshtein distance for CER (notebooks 11, 13, 14)
+editdistance>=0.8
+evaluate>=0.4                 # CER metric in TrOCR training (notebook 09)
+jiwer>=3.0                    # backend of the `evaluate` CER metric
