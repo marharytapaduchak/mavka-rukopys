@@ -252,12 +252,6 @@ To reproduce the final submission, open [notebooks/14_kaggle_submission_v2.ipynb
 | [14_kaggle_submission_v2](notebooks/14_kaggle_submission_v2.ipynb) | Final pipeline, submission v2 (0.87316) |
 | [15_examples](notebooks/15_examples.ipynb) | Visualized predictions for the poster and defense |
 
-## AI usage
-
-- **Claude (Anthropic)** was used by Marharyta Paduchak to write and debug the TrOCR training notebooks (08, 09), the crop script and the submission notebook v1 (RUKOPYS_12): choosing the base model, finding the tokenizer and double-shifted loss problems, fixing Colab environment issues. It was also used for the poster pipeline diagram and for drafting this README. All training runs, submissions and reported numbers were produced and checked by the team.
-- **[Daryna Shevchuk: list the AI tools you used and for what.]**
-- **[Viktoriya Kibyeryeva: list the AI tools you used and for what.]**
-
 ## Contribution statement
 
 | Member | Contribution | Responsible for |
