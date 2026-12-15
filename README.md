@@ -252,6 +252,18 @@ To reproduce the final submission, open [notebooks/14_kaggle_submission_v2.ipynb
 | [14_kaggle_submission_v2](notebooks/14_kaggle_submission_v2.ipynb) | Final pipeline, submission v2 (0.87316) |
 | [15_examples](notebooks/15_examples.ipynb) | Visualized predictions for the poster and defense |
 
+## AI usage
+
+AI tools were used to assist with:
+- Organizing and formatting the README and project documentation.
+- Summarizing experimental results and formulating conclusions.
+- Improving the clarity and structure of written explanations.
+
+All AI-generated content was reviewed and verified by the team 
+against the actual implementation, experimental results, and 
+project findings. The team takes full responsibility for the 
+accuracy of the final documentation and conclusions.
+
 ## Contribution statement
 
 | Member | Contribution | Responsible for |
